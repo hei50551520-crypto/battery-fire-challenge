@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lithium-ion Battery Fire Response Card Sorting Challenge | 鋰電池火警應變卡分類挑戰</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Core typography and responsive layout rules */
+    html, body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom subtle scrollbars for card lists */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.05);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+
+    /* Action card interaction states */
+    .action-card {
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .action-card:hover {
+      transform: translateY(-1px);
+    }
+
+    .action-card.is-dragging {
+      opacity: 0.4;
+      transform: scale(0.98);
+    }
+
+    .action-card.is-selected {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35), 0 10px 15px -3px rgba(37, 99, 235, 0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Drop zone highlights */
+    .drop-zone {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .drop-zone.drag-over {
+      transform: scale(1.012);
+      box-shadow: 0 14px 24px -8px rgba(15, 23, 42, 0.22);
+    }
+
+    .drop-zone[data-zone="PED"].drag-over {
+      background-color: #dbeafe;
+      border-color: #1d4ed8;
+    }
+
+    .drop-zone[data-zone="EMD"].drag-over {
+      background-color: #dcfce7;
+      border-color: #15803d;
+    }
+
+    .drop-zone[data-zone="EV"].drag-over {
+      background-color: #ffedd5;
+      border-color: #c2410c;
+    }
+
+    .drop-zone[data-zone="MUST_NOT"].drag-over {
+      background-color: #fee2e2;
+      border-color: #b91c1c;
+    }
+
+    body.card-selected-mode .drop-zone[data-zone] {
+      cursor: pointer;
+    }
+
+    /* Touch drag floating preview */
+    #touch-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+      width: 280px;
+      max-width: 85vw;
+      transform: rotate(1.5deg) scale(1.03);
+      box-shadow: 0 20px 28px -6px rgba(15, 23, 42, 0.28);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Touch Drag Floating Ghost -->
+  <div id="touch-ghost" class="bg-white border-2 border-blue-600 rounded-2xl p-2.5"></div>
+
+  <!-- Top Header: Game Title, Live Scoreboard & Controls -->
+  <header class="bg-slate-900 text-white border-b-4 border-amber-500 shadow-lg sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <!-- Title & Bilingual Badge -->
+        <div class="flex items-start sm:items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-inner">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="M13 7l-4 6h5l-1 4 4-6h-5l1-4z" fill="currentColor"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-slate-800 text-amber-300 border border-slate-700 px-2.5 py-0.5 rounded-md">
+              <span>Railway Operations Classroom Training</span>
+              <span>•</span>
+              <span>鐵路運作課堂培訓</span>
+            </div>
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-snug mt-0.5">
+              Lithium-ion Battery Fire Response Card Sorting Challenge
+            </h1>
+            <p class="text-xs sm:text-sm font-semibold text-slate-300 leading-tight">
+              鋰電池火警應變卡分類挑戰
+            </p>
+          </div>
+        </div>
+
+        <!-- Scoreboard, Progress Bar & Action Buttons -->
+        <div class="flex flex-wrap items-center justify-between xl:justify-end gap-2 sm:gap-3 bg-slate-800/95 border border-slate-700 p-2 sm:p-2.5 rounded-2xl">
+          <!-- Score -->
+          <div class="flex items-center gap-2 px-2.5 py-1.5 bg-slate-900 rounded-xl border border-slate-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none">Score 得分</div>
+              <div id="score-value" class="text-sm sm:text-base font-extrabold text-emerald-400 leading-tight mt-0.5">--/30</div>
+            </div>
+          </div>
+
+          <!-- Timer -->
+          <div class="flex items-center gap-2 px-2.5 py-1.5 bg-slate-900 rounded-xl border border-slate-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-none">Time 時間</div>
+              <div id="timer-value" class="text-sm sm:text-base font-mono font-extrabold text-white leading-tight mt-0.5">00:00</div>
+            </div>
+          </div>
+
+          <!-- Handled / Sorted Progress -->
+          <div class="flex items-center gap-2 px-3 py-1.5 bg-slate-900 rounded-xl border border-slate-700 min-w-[145px] sm:min-w-[175px]">
+            <div class="w-full">
+              <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                <span class="text-slate-300">Handled 已處理</span>
+                <span id="handled-value" class="text-amber-400 font-extrabold">0 / 30</span>
+              </div>
+              <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+                <div id="progress-bar-fill" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit & Restart Buttons -->
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <button id="submit-answers-btn" type="button" class="flex-1 sm:flex-initial px-3.5 sm:px-4 py-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Submit Answers 提交答案</span>
+            </button>
+
+            <button id="restart-game-btn" type="button" class="flex-1 sm:flex-initial px-3.5 py-2 bg-slate-700 hover:bg-slate-600 active:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl border border-slate-600 transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              <span>Restart Game 重新開始</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Prompt Banner (For partial submission confirmation or runtime error recovery) -->
+  <div id="prompt-banner" class="hidden bg-amber-50 border-b-2 border-amber-400 px-3 sm:px-6 py-3 shadow-xs">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-2.5 text-amber-950 text-xs sm:text-sm font-semibold">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span id="prompt-banner-text"></span>
+      </div>
+      <div id="prompt-banner-actions" class="flex items-center gap-2 shrink-0 self-end sm:self-auto"></div>
+    </div>
+  </div>
+
+  <!-- Post-Submission Summary Banner -->
+  <section id="summary-banner" class="hidden bg-slate-900 text-white border-b-2 border-slate-700 px-3 sm:px-6 py-3.5 shadow-md" aria-live="polite">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3.5">
+      <div class="flex flex-wrap items-center gap-3">
+        <div id="summary-score-badge" class="px-4 py-2 rounded-xl font-black text-base sm:text-lg bg-emerald-600 text-white shadow">
+          0 / 30 (0%)
+        </div>
+        <div>
+          <div id="summary-headline" class="font-extrabold text-sm sm:text-base text-white">
+            Grading Complete • 評分完成
+          </div>
+          <div class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Completion Time 完成時間: <strong id="summary-time" class="font-mono text-amber-400">00:00</strong>
+            <span class="mx-1.5">•</span>
+            <span>Green = Correct 正確 | Red = Incorrect / Unsorted 錯誤或未分類</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+          <span id="breakdown-PED" class="px-2.5 py-1 rounded-lg bg-blue-950 text-blue-200 border border-blue-700">PED: 0/0</span>
+          <span id="breakdown-EMD" class="px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-200 border border-emerald-700">EMD: 0/0</span>
+          <span id="breakdown-EV" class="px-2.5 py-1 rounded-lg bg-orange-950 text-orange-200 border border-orange-700">EV: 0/0</span>
+          <span id="breakdown-MUST_NOT" class="px-2.5 py-1 rounded-lg bg-red-950 text-red-200 border border-red-700">MUST NOT: 0/0</span>
+        </div>
+        <button id="summary-restart-btn" type="button" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm rounded-xl shadow transition cursor-pointer">
+          Restart Game 重新開始
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Helper Bar: Instructions & Active Selection Indicator -->
+  <div class="bg-white border-b border-slate-200 px-3 sm:px-6 py-2">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+      <p class="leading-relaxed">
+        <strong class="text-slate-900">Instructions 操作說明:</strong>
+        Drag &amp; drop cards into categories, or tap a card to select and tap a category box to place. Tap any right-side picture to zoom.
+        <span class="text-slate-500">（拖放卡片至分類區，或點擊卡片再點擊分類區放置；點擊右側插圖可放大檢視。）</span>
+      </p>
+      <div id="selection-status" class="hidden items-center gap-2 bg-blue-600 text-white px-3 py-1 rounded-full font-bold">
+        <span id="selection-status-text"></span>
+        <button id="cancel-selection-btn" type="button" class="underline text-blue-100 hover:text-white cursor-pointer">Cancel 取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Two-Area Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+
+    <!-- Left Panel: Cards to Sort (待分類卡片) -->
+    <section class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col lg:sticky lg:top-[96px] lg:max-h-[calc(100vh-116px)] overflow-hidden">
+      <div class="px-4 py-3 bg-slate-800 text-white flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
+            <span>Cards to Sort</span>
+            <span class="text-xs font-semibold text-slate-300">待分類卡片</span>
+          </h2>
+          <p class="text-[11px] text-slate-400">Shuffled randomly • Drag or tap to sort 隨機洗牌</p>
+        </div>
+        <span id="pool-badge" class="bg-amber-500 text-slate-950 font-black text-xs px-2.5 py-1 rounded-full shrink-0">
+          30 Left
+        </span>
+      </div>
+
+      <!-- Optional Search / Filter Box -->
+      <div class="p-2.5 bg-slate-50 border-b border-slate-200">
+        <div class="relative">
+          <input id="search-cards-input" type="text" placeholder="Search action (# or text)... 搜尋行動或編號..." class="w-full pl-8 pr-8 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <button id="clear-search-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-extrabold px-1.5 py-0.5 rounded cursor-pointer" aria-label="Clear search">✕</button>
+        </div>
+      </div>
+
+      <!-- Unsorted Pool Drop Zone -->
+      <div id="zone-POOL" data-zone="POOL" class="drop-zone custom-scroll p-3 space-y-2.5 overflow-y-auto flex-1 min-h-[240px] max-h-[430px] lg:max-h-none bg-slate-50/70"></div>
+    </section>
+
+    <!-- Middle/Right Area: Four High-Contrast Category Drop Zones -->
+    <section class="lg:col-span-7 xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+
+      <!-- 1. PED (Blue) -->
+      <div id="zone-PED" data-zone="PED" class="drop-zone bg-blue-50/75 border-2 border-[#1d4ed8] rounded-2xl shadow-xs flex flex-col min-h-[320px] overflow-hidden">
+        <div class="bg-[#1d4ed8] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="category-icon-PED" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-blue-950/60 border border-blue-300/40 p-1 flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-black text-lg sm:text-xl tracking-wide leading-none">PED</span>
+                <span class="text-xs font-bold bg-blue-950/75 text-blue-100 px-2 py-0.5 rounded-md">便攜式電子設備</span>
+              </div>
+              <div class="text-xs font-medium text-blue-100 mt-1 truncate">Portable Electronic Device</div>
+            </div>
+          </div>
+          <span id="count-PED" class="bg-white text-[#1d4ed8] font-black text-xs sm:text-sm px-2.5 py-1 rounded-full shrink-0">0</span>
+        </div>
+        <div id="cards-PED" class="custom-scroll p-3 space-y-2.5 flex-1 min-h-[235px]"></div>
+      </div>
+
+      <!-- 2. EMD (Green) -->
+      <div id="zone-EMD" data-zone="EMD" class="drop-zone bg-emerald-50/75 border-2 border-[#15803d] rounded-2xl shadow-xs flex flex-col min-h-[320px] overflow-hidden">
+        <div class="bg-[#15803d] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="category-icon-EMD" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-emerald-950/60 border border-emerald-300/40 p-1 flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-black text-lg sm:text-xl tracking-wide leading-none">EMD</span>
+                <span class="text-xs font-bold bg-emerald-950/75 text-emerald-100 px-2 py-0.5 rounded-md">電動輔助移動設備</span>
+              </div>
+              <div class="text-xs font-medium text-emerald-100 mt-1 truncate">Electric Mobility Device</div>
+            </div>
+          </div>
+          <span id="count-EMD" class="bg-white text-[#15803d] font-black text-xs sm:text-sm px-2.5 py-1 rounded-full shrink-0">0</span>
+        </div>
+        <div id="cards-EMD" class="custom-scroll p-3 space-y-2.5 flex-1 min-h-[235px]"></div>
+      </div>
+
+      <!-- 3. EV (Orange) -->
+      <div id="zone-EV" data-zone="EV" class="drop-zone bg-orange-50/75 border-2 border-[#c2410c] rounded-2xl shadow-xs flex flex-col min-h-[320px] overflow-hidden">
+        <div class="bg-[#c2410c] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="category-icon-EV" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-orange-950/60 border border-orange-300/40 p-1 flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-black text-lg sm:text-xl tracking-wide leading-none">EV</span>
+                <span class="text-xs font-bold bg-orange-950/75 text-orange-100 px-2 py-0.5 rounded-md">電動車輛</span>
+              </div>
+              <div class="text-xs font-medium text-orange-100 mt-1 truncate">Electric Vehicle</div>
+            </div>
+          </div>
+          <span id="count-EV" class="bg-white text-[#c2410c] font-black text-xs sm:text-sm px-2.5 py-1 rounded-full shrink-0">0</span>
+        </div>
+        <div id="cards-EV" class="custom-scroll p-3 space-y-2.5 flex-1 min-h-[235px]"></div>
+      </div>
+
+      <!-- 4. MUST NOT (Red) -->
+      <div id="zone-MUST_NOT" data-zone="MUST_NOT" class="drop-zone bg-red-50/75 border-2 border-[#b91c1c] rounded-2xl shadow-xs flex flex-col min-h-[320px] overflow-hidden">
+        <div class="bg-[#b91c1c] text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="category-icon-MUST_NOT" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-red-950/60 border border-red-300/40 p-1 flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-black text-lg sm:text-xl tracking-wide leading-none">MUST NOT</span>
+                <span class="text-xs font-bold bg-red-950/75 text-red-100 px-2 py-0.5 rounded-md">禁止行為</span>
+              </div>
+              <div class="text-xs font-medium text-red-100 mt-1 truncate">Prohibited Actions</div>
+            </div>
+          </div>
+          <span id="count-MUST_NOT" class="bg-white text-[#b91c1c] font-black text-xs sm:text-sm px-2.5 py-1 rounded-full shrink-0">0</span>
+        </div>
+        <div id="cards-MUST_NOT" class="custom-scroll p-3 space-y-2.5 flex-1 min-h-[235px]"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Zoom Preview Modal for Right-Side Card Artwork -->
+  <div id="artwork-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title-en">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span id="modal-card-badge" class="text-xs font-black uppercase tracking-wider bg-slate-900 text-amber-400 px-2.5 py-1 rounded-lg">Card #1</span>
+        <button id="modal-close-x" type="button" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 font-bold cursor-pointer" aria-label="Close modal">✕</button>
+      </div>
+      <div id="modal-artwork-box" class="w-48 h-48 mx-auto rounded-2xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-center shadow-inner"></div>
+      <div class="mt-4 text-center">
+        <h3 id="modal-title-en" class="text-base font-extrabold text-slate-900"></h3>
+        <p id="modal-title-zh" class="text-sm font-semibold text-slate-600 mt-1"></p>
+      </div>
+      <button id="modal-close-btn" type="button" class="mt-4 w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl transition cursor-pointer">
+        Close 關閉
+      </button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 px-3 sm:px-6 py-3 text-center text-xs text-slate-500">
+    Cards #1 and #2 apply across PED, EMD, and EV. • 提示：第 1 及第 2 張應變卡適用於 PED、EMD 及 EV。
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /**
+       * Master definition of all 30 response action cards and valid category mappings.
+       */
+      const CARDS = [
+        { id: 1,  en: "Notify FSD via SSS-OCC", zh: "經 SSS-OCC 通知消防處", valid: ["PED", "EMD", "EV"] },
+        { id: 2,  en: "Deploy Staff to Assess the Situation", zh: "派員到場評估情況", valid: ["PED", "EMD", "EV"] },
+        { id: 3,  en: "Bring Metal Container with Lid", zh: "攜帶附蓋金屬容器", valid: ["PED"] },
+        { id: 4,  en: "Fill Container with Water", zh: "容器預先注入清水", valid: ["PED"] },
+        { id: 5,  en: "Keep 4-6 Feet Away", zh: "保持4至6呎安全距離", valid: ["PED"] },
+        { id: 6,  en: "Use CO₂ Extinguisher", zh: "使用二氧化碳滅火筒", valid: ["PED"] },
+        { id: 7,  en: "Use Dry Powder Extinguisher", zh: "使用乾粉滅火筒", valid: ["PED"] },
+        { id: 8,  en: "Use Picker to Move Device", zh: "使用夾具移動設備", valid: ["PED"] },
+        { id: 9,  en: "Place Device into Water", zh: "將設備完全浸入水中", valid: ["PED"] },
+        { id: 10, en: "Keep Device Immersed", zh: "保持設備浸沒於水中", valid: ["PED"] },
+        { id: 11, en: "Cordon Off Area", zh: "封鎖事故範圍", valid: ["PED"] },
+        { id: 12, en: "Guide Passengers Away", zh: "引導乘客離開現場", valid: ["PED"] },
+        { id: 13, en: "Bring Replacement Wheelchair", zh: "提供後備輪椅", valid: ["EMD"] },
+        { id: 14, en: "Assist Passenger to Leave Hazard Area", zh: "協助乘客離開危險範圍", valid: ["EMD"] },
+        { id: 15, en: "Release Seat Belt", zh: "解除輪椅安全帶", valid: ["EMD"] },
+        { id: 16, en: "Use Fire Blanket", zh: "使用滅火氈", valid: ["EMD"] },
+        { id: 17, en: "Wait for FSD", zh: "等待消防處處理火警", valid: ["EMD"] },
+        { id: 18, en: "Maintain Safe Distance", zh: "保持安全距離", valid: ["EMD"] },
+        { id: 19, en: "Stay at Least 50 Metres Away", zh: "保持最少50米距離", valid: ["EV"] },
+        { id: 20, en: "Escort Firefighters to Scene", zh: "引領消防員前往現場", valid: ["EV"] },
+        { id: 21, en: "Inform Fireman's Switch Location", zh: "告知消防開關位置", valid: ["EV"] },
+        { id: 22, en: "Continue Crowd Management", zh: "持續進行人流管制", valid: ["EV"] },
+        { id: 23, en: "DO NOT Touch with Bare Hands", zh: "切勿徒手接觸設備", valid: ["MUST_NOT"] },
+        { id: 24, en: "DO NOT Move Without Proper Tools", zh: "切勿在沒有工具下移動設備", valid: ["MUST_NOT"] },
+        { id: 25, en: "DO NOT Stay Near Venting Battery", zh: "切勿靠近正在排氣的電池", valid: ["MUST_NOT"] },
+        { id: 26, en: "DO NOT Beat Flames with Fire Blanket", zh: "切勿以滅火氈拍打火焰", valid: ["MUST_NOT"] },
+        { id: 27, en: "DO NOT Extinguish EV Fire Yourself", zh: "切勿自行撲滅電動車火警", valid: ["MUST_NOT"] },
+        { id: 28, en: "DO NOT Touch Charging Equipment", zh: "切勿接觸充電設備", valid: ["MUST_NOT"] },
+        { id: 29, en: "DO NOT Approach EV Fire", zh: "切勿接近電動車火警", valid: ["MUST_NOT"] },
+        { id: 30, en: "DO NOT Ignore Re-ignition Risk", zh: "切勿忽視電池復燃風險", valid: ["MUST_NOT"] }
+      ];
+
+      const CARD_MAP = {};
+      CARDS.forEach(function (c) {
+        CARD_MAP[c.id] = c;
+      });
+
+      const CATEGORY_META = {
+        PED: {
+          code: "PED",
+          label: "PED • 便攜式電子設備",
+          emptyEn: "Drop PED cards here",
+          emptyZh: "將 PED 應變卡拖放至此",
+          emptyBorder: "border-blue-300 text-blue-600"
+        },
+        EMD: {
+          code: "EMD",
+          label: "EMD • 電動輔助移動設備",
+          emptyEn: "Drop EMD cards here",
+          emptyZh: "將 EMD 應變卡拖放至此",
+          emptyBorder: "border-emerald-300 text-emerald-700"
+        },
+        EV: {
+          code: "EV",
+          label: "EV • 電動車輛",
+          emptyEn: "Drop EV cards here",
+          emptyZh: "將 EV 應變卡拖放至此",
+          emptyBorder: "border-orange-300 text-orange-700"
+        },
+        MUST_NOT: {
+          code: "MUST NOT",
+          label: "MUST NOT • 禁止行為",
+          emptyEn: "Drop MUST NOT cards here",
+          emptyZh: "將禁止行為卡拖放至此",
+          emptyBorder: "border-red-300 text-red-700"
+        }
+      };
+
+      /**
+       * Isometric voxel-style SVG icons for each category drop zone.
+       */
+      const CATEGORY_ICONS = {
+        PED: `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="10" y="10" width="25" height="44" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+          <rect x="13" y="15" width="19" height="33" rx="2" fill="#38bdf8"/>
+          <rect x="16" y="19" width="5" height="5" fill="#facc15"/><rect x="24" y="19" width="5" height="5" fill="#f43f5e"/>
+          <rect x="16" y="27" width="5" height="5" fill="#4ade80"/><rect x="24" y="27" width="5" height="5" fill="#c084fc"/>
+          <rect x="49" y="14" width="12" height="32" rx="2" fill="#334155"/>
+          <rect x="45" y="20" width="20" height="20" rx="4" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>
+          <text x="55" y="33" font-size="7" font-weight="bold" fill="#4ade80" text-anchor="middle" font-family="monospace">10:24</text>
+          <rect x="15" y="56" width="21" height="15" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+          <rect x="41" y="57" width="29" height="14" rx="3" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+          <circle cx="46" cy="64" r="1.6" fill="#2563eb"/><circle cx="51" cy="64" r="1.6" fill="#2563eb"/>
+        </svg>`,
+
+        EMD: `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="14" y="16" width="5" height="42" fill="#334155"/>
+          <rect x="9" y="14" width="15" height="4" rx="1" fill="#0f172a"/>
+          <rect x="16" y="55" width="28" height="6" rx="2" fill="#1e293b"/>
+          <circle cx="16" cy="63" r="7" fill="#0f172a" stroke="#ef4444" stroke-width="2.5"/>
+          <circle cx="42" cy="63" r="7" fill="#0f172a" stroke="#ef4444" stroke-width="2.5"/>
+          <rect x="44" y="34" width="17" height="16" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+          <path d="M52.5 37l-3 5h4l-2 5" stroke="#4ade80" stroke-width="2" fill="none"/>
+          <rect x="42" y="26" width="12" height="5" rx="1.5" fill="#0f172a"/>
+          <rect x="59" y="24" width="5" height="35" fill="#334155"/>
+          <circle cx="63" cy="63" r="7" fill="#0f172a" stroke="#f97316" stroke-width="2.5"/>
+        </svg>`,
+
+        EV: `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="56" y="21" width="16" height="45" rx="3" fill="#f8fafc" stroke="#475569" stroke-width="2"/>
+          <rect x="60" y="27" width="8" height="12" rx="1" fill="#16a34a"/>
+          <path d="M64 29l-2 4h3l-1 4" stroke="#ffffff" stroke-width="1.5" fill="none"/>
+          <path d="M56 48 Q48 48 48 54" stroke="#0f172a" stroke-width="2.5" fill="none"/>
+          <path d="M12 44 L18 32 L42 32 L48 44 Z" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
+          <rect x="8" y="44" width="44" height="15" rx="3" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="19" y="35" width="10" height="8" fill="#38bdf8"/>
+          <rect x="31" y="35" width="10" height="8" fill="#38bdf8"/>
+          <rect x="24" y="50" width="12" height="5" rx="1" fill="#16a34a"/>
+          <circle cx="18" cy="60" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+          <circle cx="42" cy="60" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+        </svg>`,
+
+        MUST_NOT: `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M36 28 Q32 16 40 10 Q44 18 48 12 Q54 20 48 28 Z" fill="#f97316"/>
+          <path d="M39 28 Q37 20 42 16 Q46 21 44 28 Z" fill="#facc15"/>
+          <rect x="18" y="30" width="44" height="28" rx="4" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+          <rect x="24" y="26" width="8" height="4" fill="#f97316"/>
+          <rect x="48" y="26" width="8" height="4" fill="#f97316"/>
+          <path d="M41 37l-4 7h6l-3 7" stroke="#facc15" stroke-width="2.5" fill="none"/>
+          <circle cx="40" cy="40" r="31" fill="none" stroke="#ef4444" stroke-width="6"/>
+          <line x1="18" y1="18" x2="62" y2="62" stroke="#ef4444" stroke-width="6"/>
+        </svg>`
+      };
+
+      /**
+       * Isometric voxel-style SVG artwork for each action card #1-#30.
+       */
+      function buildCardArtworkSVG(cardId) {
+        function staffFigure(x, y, armExtended) {
+          return `
+            <g transform="translate(${x},${y})">
+              <rect x="6" y="0" width="14" height="5" fill="#1e293b"/>
+              <rect x="6" y="5" width="14" height="11" rx="1" fill="#fed7aa"/>
+              <rect x="9" y="8" width="2" height="2" fill="#0f172a"/>
+              <rect x="15" y="8" width="2" height="2" fill="#0f172a"/>
+              <rect x="4" y="16" width="18" height="16" rx="1" fill="#facc15"/>
+              <rect x="4" y="25" width="18" height="7" fill="#1e3a8a"/>
+              <circle cx="16" cy="20" r="2.2" fill="#be123c"/>
+              ${armExtended
+                ? `<rect x="22" y="13" width="10" height="5" fill="#facc15"/><rect x="30" y="13" width="4" height="5" fill="#fed7aa"/>`
+                : `<rect x="0" y="16" width="4" height="13" fill="#1e3a8a"/><rect x="22" y="16" width="4" height="13" fill="#1e3a8a"/>`
+              }
+              <rect x="5" y="32" width="7" height="14" fill="#0f172a"/>
+              <rect x="14" y="32" width="7" height="14" fill="#0f172a"/>
+            </g>
+          `;
+        }
+
+        const banCircle = `
+          <circle cx="40" cy="40" r="33" fill="none" stroke="#dc2626" stroke-width="5.5"/>
+          <line x1="17" y1="17" x2="63" y2="63" stroke="#dc2626" stroke-width="5.5"/>
+        `;
+
+        switch (cardId) {
+          case 1:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              ${staffFigure(9, 18, false)}
+              <rect x="34" y="28" width="10" height="18" rx="2" fill="#1e293b"/>
+              <rect x="36" y="18" width="2.5" height="10" fill="#0f172a"/>
+              <rect x="36" y="31" width="6" height="5" fill="#38bdf8"/>
+              <path d="M47 24 Q52 28 47 32" stroke="#2563eb" stroke-width="2.2" fill="none"/>
+              <path d="M51 20 Q58 28 51 36" stroke="#2563eb" stroke-width="2.2" fill="none"/>
+              <rect x="44" y="46" width="28" height="16" rx="4" fill="#dc2626"/>
+              <text x="58" y="57" font-size="7.5" font-weight="900" fill="#ffffff" text-anchor="middle">SSS-OCC</text>
+            </svg>`;
+          case 2:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#f0fdf4"/>
+              ${staffFigure(9, 18, true)}
+              <circle cx="54" cy="26" r="10" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>
+              <line x1="61" y1="33" x2="69" y2="41" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round"/>
+              <text x="54" y="30" font-size="11" font-weight="900" fill="#d97706" text-anchor="middle">!</text>
+              <rect x="46" y="56" width="20" height="8" rx="2" fill="#334155"/>
+              <path d="M52 54 Q50 48 55 46 Q59 49 56 54" fill="#94a3b8"/>
+            </svg>`;
+          case 3:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <rect x="20" y="15" width="40" height="6" rx="2" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+              <rect x="34" y="10" width="12" height="5" rx="1.5" fill="#64748b"/>
+              <path d="M22 28 L58 28 L53 66 L27 66 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+              <rect x="21" y="26" width="38" height="5" rx="1.5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+              <line x1="32" y1="32" x2="34" y2="64" stroke="#f8fafc" stroke-width="2.5"/>
+            </svg>`;
+          case 4:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <path d="M40 10 L40 38" stroke="#0ea5e9" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="33" cy="24" r="2.5" fill="#38bdf8"/>
+              <circle cx="47" cy="29" r="2.5" fill="#38bdf8"/>
+              <path d="M22 32 L58 32 L53 68 L27 68 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+              <path d="M24 42 L56 42 L53 66 L27 66 Z" fill="#0284c7"/>
+              <ellipse cx="40" cy="42" rx="16" ry="3" fill="#38bdf8"/>
+            </svg>`;
+          case 5:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              ${staffFigure(8, 16, false)}
+              <line x1="36" y1="44" x2="64" y2="44" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="3,2"/>
+              <polygon points="36,44 41,41 41,47" fill="#2563eb"/>
+              <polygon points="64,44 59,41 59,47" fill="#2563eb"/>
+              <rect x="37" y="29" width="28" height="12" rx="3" fill="#1d4ed8"/>
+              <text x="51" y="38" font-size="7.5" font-weight="bold" fill="#ffffff" text-anchor="middle">4-6 ft</text>
+              <rect x="60" y="54" width="12" height="8" rx="1.5" fill="#1e293b"/>
+              <path d="M64 52 Q62 47 67 46" stroke="#f97316" stroke-width="2.5" fill="none"/>
+            </svg>`;
+          case 6:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <rect x="22" y="24" width="18" height="42" rx="6" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+              <rect x="26" y="16" width="10" height="8" fill="#1e293b"/>
+              <path d="M26 17 L18 14 M36 17 L44 14" stroke="#0f172a" stroke-width="2.5"/>
+              <path d="M40 24 Q50 24 50 36" stroke="#0f172a" stroke-width="3" fill="none"/>
+              <polygon points="46,36 54,36 58,54 42,54" fill="#1e293b"/>
+              <text x="31" y="48" font-size="7.5" font-weight="900" fill="#ffffff" text-anchor="middle">CO₂</text>
+            </svg>`;
+          case 7:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <rect x="24" y="24" width="20" height="42" rx="6" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+              <rect x="29" y="16" width="10" height="8" fill="#334155"/>
+              <circle cx="34" cy="21" r="3.5" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+              <line x1="34" y1="21" x2="36" y2="19" stroke="#16a34a" stroke-width="1.2"/>
+              <path d="M44 22 Q58 26 54 52" stroke="#0f172a" stroke-width="3" fill="none"/>
+              <rect x="51" y="50" width="6" height="8" rx="1" fill="#334155"/>
+              <rect x="28" y="38" width="12" height="10" rx="1.5" fill="#fef08a"/>
+            </svg>`;
+          case 8:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <path d="M14 14 L46 46" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+              <path d="M20 10 L52 42" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+              <path d="M46 46 L42 56 L48 62" stroke="#475569" stroke-width="3" fill="none"/>
+              <path d="M52 42 L60 46 L56 56" stroke="#475569" stroke-width="3" fill="none"/>
+              <rect x="45" y="50" width="14" height="18" rx="2" fill="#1e293b" transform="rotate(-15 52 59)"/>
+              <path d="M55 44 Q58 38 62 40" stroke="#f97316" stroke-width="2" fill="none"/>
+            </svg>`;
+          case 9:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <line x1="34" y1="8" x2="38" y2="32" stroke="#64748b" stroke-width="3"/>
+              <line x1="46" y1="8" x2="42" y2="32" stroke="#64748b" stroke-width="3"/>
+              <rect x="35" y="28" width="10" height="15" rx="2" fill="#1e293b"/>
+              <path d="M20 40 L60 40 L55 70 L25 70 Z" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+              <path d="M22 46 L58 46 L55 68 L25 68 Z" fill="#0ea5e9"/>
+              <circle cx="28" cy="36" r="2" fill="#0ea5e9"/><circle cx="52" cy="36" r="2" fill="#0ea5e9"/>
+            </svg>`;
+          case 10:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <rect x="18" y="22" width="44" height="6" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="1.5"/>
+              <rect x="34" y="17" width="12" height="5" rx="1" fill="#475569"/>
+              <path d="M20 28 L60 28 L55 68 L25 68 Z" fill="#0284c7" stroke="#334155" stroke-width="2"/>
+              <rect x="31" y="48" width="18" height="11" rx="2" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+              <circle cx="36" cy="42" r="2" fill="#bae6fd"/><circle cx="44" cy="37" r="2.5" fill="#bae6fd"/>
+            </svg>`;
+          case 11:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <rect x="14" y="26" width="6" height="36" fill="#dc2626"/>
+              <rect x="10" y="60" width="14" height="4" rx="1" fill="#1e293b"/>
+              <rect x="60" y="26" width="6" height="36" fill="#dc2626"/>
+              <rect x="56" y="60" width="14" height="4" rx="1" fill="#1e293b"/>
+              <rect x="20" y="30" width="40" height="7" fill="#dc2626"/>
+              <path d="M24 30 L28 37 M34 30 L38 37 M44 30 L48 37 M54 30 L58 37" stroke="#ffffff" stroke-width="2.5"/>
+              <rect x="34" y="50" width="12" height="7" rx="1.5" fill="#334155"/>
+            </svg>`;
+          case 12:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#eff6ff"/>
+              <rect x="44" y="10" width="26" height="14" rx="2" fill="#16a34a"/>
+              <path d="M52 17 H64 M60 13 L64 17 L60 21" stroke="#ffffff" stroke-width="2.2" fill="none"/>
+              ${staffFigure(10, 22, true)}
+              <g transform="translate(46,28)">
+                <rect x="4" y="0" width="11" height="9" rx="1" fill="#fed7aa"/>
+                <rect x="3" y="9" width="13" height="14" rx="1" fill="#3b82f6"/>
+                <rect x="4" y="23" width="5" height="12" fill="#475569"/>
+                <rect x="10" y="23" width="5" height="12" fill="#475569"/>
+              </g>
+            </svg>`;
+          case 13:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#f0fdf4"/>
+              <rect x="24" y="16" width="6" height="28" fill="#64748b"/>
+              <rect x="28" y="18" width="18" height="18" rx="2" fill="#1d4ed8"/>
+              <circle cx="37" cy="26" r="4" fill="#be123c"/>
+              <rect x="26" y="38" width="24" height="6" rx="1" fill="#2563eb"/>
+              <rect x="46" y="38" width="5" height="18" fill="#475569"/>
+              <circle cx="30" cy="52" r="13" fill="none" stroke="#1e293b" stroke-width="4"/>
+              <circle cx="30" cy="52" r="9" fill="none" stroke="#94a3b8" stroke-width="2"/>
+              <circle cx="52" cy="60" r="5" fill="#1e293b"/>
+            </svg>`;
+          case 14:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#f0fdf4"/>
+              <rect x="46" y="10" width="24" height="13" rx="2" fill="#16a34a"/>
+              <path d="M52 16.5 H64 M60 13 L64 16.5 L60 20" stroke="#ffffff" stroke-width="2" fill="none"/>
+              ${staffFigure(8, 22, true)}
+              <rect x="38" y="28" width="11" height="10" rx="1" fill="#fed7aa"/>
+              <rect x="37" y="38" width="14" height="12" fill="#9333ea"/>
+              <circle cx="42" cy="56" r="10" fill="none" stroke="#1e293b" stroke-width="3.5"/>
+              <circle cx="58" cy="61" r="4.5" fill="#1e293b"/>
+            </svg>`;
+          case 15:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#f0fdf4"/>
+              <rect x="14" y="20" width="52" height="44" rx="6" fill="#2563eb"/>
+              <rect x="10" y="37" width="24" height="10" fill="#1e293b"/>
+              <rect x="46" y="37" width="24" height="10" fill="#1e293b"/>
+              <rect x="28" y="34" width="12" height="16" rx="2" fill="#475569"/>
+              <rect x="42" y="34" width="13" height="16" rx="2" fill="#0f172a"/>
+              <rect x="45" y="38" width="7" height="8" rx="1" fill="#ef4444"/>
+              <line x1="38" y1="26" x2="35" y2="20" stroke="#dc2626" stroke-width="2.5"/>
+              <line x1="43" y1="26" x2="46" y2="20" stroke="#dc2626" stroke-width="2.5"/>
+            </svg>`;
+          case 16:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#f0fdf4"/>
+              ${staffFigure(10, 16, true)}
+              <rect x="34" y="28" width="32" height="36" rx="3" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+              <path d="M50 40 Q45 48 50 54 Q55 48 50 40 Z" fill="#ffffff"/>
+              <rect x="32" y="26" width="6" height="5" rx="1" fill="#fed7aa"/>
+              <rect x="62" y="26" width="6" height="5" rx="1" fill="#fed7aa"/>
+            </svg>`;
+          case 17:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#f0fdf4"/>
+              <rect x="42" y="22" width="28" height="34" rx="3" fill="#dc2626"/>
+              <rect x="46" y="27" width="14" height="10" fill="#bae6fd"/>
+              <rect x="52" y="18" width="8" height="4" fill="#38bdf8"/>
+              <circle cx="50" cy="58" r="5" fill="#0f172a"/><circle cx="64" cy="58" r="5" fill="#0f172a"/>
+              <rect x="14" y="16" width="18" height="7" rx="2" fill="#facc15"/>
+              <rect x="16" y="23" width="14" height="10" fill="#fed7aa"/>
+              <rect x="14" y="33" width="18" height="18" fill="#d97706"/>
+              <rect x="14" y="40" width="18" height="4" fill="#fef08a"/>
+              <rect x="15" y="51" width="7" height="13" fill="#b45309"/>
+              <rect x="24" y="51" width="7" height="13" fill="#b45309"/>
+            </svg>`;
+          case 18:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#f0fdf4"/>
+              ${staffFigure(8, 22, true)}
+              <line x1="34" y1="44" x2="48" y2="44" stroke="#dc2626" stroke-width="3.5"/>
+              <rect x="33" y="38" width="4" height="24" fill="#dc2626"/>
+              <path d="M54 34 Q50 24 58 20 Q64 25 60 34 Z" fill="#f97316"/>
+              <circle cx="57" cy="54" r="9" fill="none" stroke="#1e293b" stroke-width="3"/>
+            </svg>`;
+          case 19:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fff7ed"/>
+              <path d="M18 32 Q15 20 24 15 Q31 21 27 32 Z" fill="#f97316"/>
+              <rect x="10" y="32" width="28" height="12" rx="2" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <circle cx="16" cy="45" r="4" fill="#0f172a"/><circle cx="32" cy="45" r="4" fill="#0f172a"/>
+              <ellipse cx="26" cy="54" rx="20" ry="7" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="3,2"/>
+              <text x="26" y="57" font-size="8" font-weight="900" fill="#dc2626" text-anchor="middle">50m</text>
+              ${staffFigure(48, 22, false)}
+            </svg>`;
+          case 20:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fff7ed"/>
+              ${staffFigure(8, 22, true)}
+              <g transform="translate(44,20)">
+                <rect x="4" y="0" width="16" height="6" rx="2" fill="#facc15"/>
+                <rect x="6" y="6" width="12" height="9" fill="#fed7aa"/>
+                <rect x="4" y="15" width="16" height="17" fill="#d97706"/>
+                <rect x="4" y="21" width="16" height="3" fill="#fef08a"/>
+                <rect x="5" y="32" width="6" height="12" fill="#b45309"/>
+                <rect x="13" y="32" width="6" height="12" fill="#b45309"/>
+              </g>
+            </svg>`;
+          case 21:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fff7ed"/>
+              ${staffFigure(8, 22, true)}
+              <rect x="44" y="16" width="26" height="38" rx="3" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+              <rect x="51" y="28" width="12" height="16" rx="1.5" fill="#e2e8f0"/>
+              <rect x="54" y="31" width="6" height="10" fill="#b91c1c"/>
+              <text x="57" y="24" font-size="5.5" font-weight="bold" fill="#ffffff" text-anchor="middle">SWITCH</text>
+            </svg>`;
+          case 22:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fff7ed"/>
+              <rect x="20" y="32" width="40" height="5" fill="#facc15"/>
+              <rect x="32" y="16" width="16" height="5" fill="#1e3a8a"/>
+              <rect x="33" y="21" width="14" height="10" fill="#fed7aa"/>
+              <rect x="31" y="31" width="18" height="15" fill="#facc15"/>
+              <rect x="10" y="46" width="60" height="6" fill="#be123c"/>
+              <rect x="14" y="42" width="4" height="24" fill="#334155"/>
+              <rect x="62" y="42" width="4" height="24" fill="#334155"/>
+            </svg>`;
+          case 23:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fef2f2"/>
+              <rect x="36" y="38" width="28" height="20" rx="3" fill="#334155"/>
+              <path d="M50 42l-3 6h5l-2 6" stroke="#facc15" stroke-width="2" fill="none"/>
+              <rect x="12" y="30" width="16" height="12" rx="3" fill="#fed7aa"/>
+              <rect x="26" y="29" width="10" height="4" rx="1" fill="#fed7aa"/>
+              <rect x="26" y="35" width="11" height="4" rx="1" fill="#fed7aa"/>
+              <rect x="26" y="41" width="9" height="4" rx="1" fill="#fed7aa"/>
+              ${banCircle}
+            </svg>`;
+          case 24:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fef2f2"/>
+              ${staffFigure(14, 18, true)}
+              <rect x="36" y="36" width="26" height="20" rx="3" fill="#334155"/>
+              <path d="M49 40l-3 6h5l-2 6" stroke="#facc15" stroke-width="2" fill="none"/>
+              ${banCircle}
+            </svg>`;
+          case 25:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fef2f2"/>
+              <circle cx="24" cy="24" r="7" fill="#cbd5e1"/><circle cx="32" cy="18" r="6" fill="#e2e8f0"/>
+              <rect x="14" y="38" width="26" height="18" rx="3" fill="#334155"/>
+              <path d="M27 41l-3 6h5l-2 6" stroke="#facc15" stroke-width="2" fill="none"/>
+              ${staffFigure(44, 22, false)}
+              ${banCircle}
+            </svg>`;
+          case 26:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fef2f2"/>
+              ${staffFigure(12, 20, true)}
+              <polygon points="34,24 50,18 46,44 32,46" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+              <path d="M52 46 Q48 34 56 28 Q63 35 58 46 Z" fill="#f97316"/>
+              <rect x="46" y="46" width="20" height="14" rx="2" fill="#334155"/>
+              ${banCircle}
+            </svg>`;
+          case 27:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fef2f2"/>
+              ${staffFigure(10, 22, true)}
+              <rect x="30" y="34" width="7" height="16" rx="2" fill="#dc2626"/>
+              <path d="M48 36 Q45 24 54 19 Q61 25 57 36 Z" fill="#f97316"/>
+              <rect x="40" y="36" width="28" height="14" rx="2" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <circle cx="46" cy="52" r="4" fill="#0f172a"/><circle cx="62" cy="52" r="4" fill="#0f172a"/>
+              ${banCircle}
+            </svg>`;
+          case 28:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fef2f2"/>
+              <rect x="44" y="18" width="18" height="44" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+              <rect x="48" y="24" width="10" height="12" fill="#22c55e"/>
+              <rect x="14" y="34" width="16" height="11" rx="3" fill="#fed7aa"/>
+              <rect x="28" y="35" width="14" height="7" rx="1.5" fill="#1e293b"/>
+              ${banCircle}
+            </svg>`;
+          case 29:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fef2f2"/>
+              ${staffFigure(10, 24, false)}
+              <line x1="34" y1="56" x2="44" y2="56" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="3,2"/>
+              <path d="M50 36 Q47 23 56 18 Q63 24 59 36 Z" fill="#f97316"/>
+              <rect x="42" y="36" width="26" height="14" rx="2" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+              <circle cx="48" cy="52" r="4" fill="#0f172a"/><circle cx="62" cy="52" r="4" fill="#0f172a"/>
+              ${banCircle}
+            </svg>`;
+          case 30:
+          default:
+            return `<svg viewBox="0 0 80 80" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="80" height="80" rx="12" fill="#fef2f2"/>
+              <circle cx="26" cy="30" r="6" fill="#cbd5e1"/><circle cx="32" cy="24" r="5" fill="#e2e8f0"/>
+              <rect x="16" y="40" width="28" height="18" rx="3" fill="#334155"/>
+              <path d="M30 43l-3 6h5l-2 6" stroke="#facc15" stroke-width="2" fill="none"/>
+              <circle cx="55" cy="28" r="13" fill="#ffffff" stroke="#dc2626" stroke-width="3.5"/>
+              <polyline points="55,21 55,28 60,28" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              ${banCircle}
+            </svg>`;
+        }
+      }
+
+      /**
+       * Application state.
+       */
+      const state = {
+        placements: {},
+        shuffledIds: [],
+        selectedCardId: null,
+        draggedCardId: null,
+        submitted: false,
+        secondsElapsed: 0,
+        timerId: null,
+        searchText: ""
+      };
+
+      function shuffleList(items) {
+        const copy = items.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      function formatSeconds(totalSec) {
+        const safe = Math.max(0, Math.floor(totalSec));
+        const mins = String(Math.floor(safe / 60)).padStart(2, "0");
+        const secs = String(safe % 60).padStart(2, "0");
+        return mins + ":" + secs;
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.timerId = window.setInterval(function () {
+          state.secondsElapsed += 1;
+          const timerEl = document.getElementById("timer-value");
+          if (timerEl) {
+            timerEl.textContent = formatSeconds(state.secondsElapsed);
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (state.timerId !== null) {
+          window.clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function hidePromptBanner() {
+        const banner = document.getElementById("prompt-banner");
+        const actions = document.getElementById("prompt-banner-actions");
+        if (actions) actions.innerHTML = "";
+        if (banner) banner.classList.add("hidden");
+      }
+
+      function showPromptBanner(message, buttons) {
+        const banner = document.getElementById("prompt-banner");
+        const textEl = document.getElementById("prompt-banner-text");
+        const actionsEl = document.getElementById("prompt-banner-actions");
+        if (!banner || !textEl || !actionsEl) return;
+
+        textEl.textContent = message;
+        actionsEl.innerHTML = "";
+
+        if (Array.isArray(buttons)) {
+          buttons.forEach(function (btnCfg) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = btnCfg.label;
+            btn.className = btnCfg.className;
+            btn.addEventListener("click", btnCfg.onClick);
+            actionsEl.appendChild(btn);
+          });
+        }
+
+        banner.classList.remove("hidden");
+      }
+
+      function openArtworkModal(card) {
+        const modal = document.getElementById("artwork-modal");
+        const badge = document.getElementById("modal-card-badge");
+        const artBox = document.getElementById("modal-artwork-box");
+        const titleEn = document.getElementById("modal-title-en");
+        const titleZh = document.getElementById("modal-title-zh");
+        if (!modal || !badge || !artBox || !titleEn || !titleZh || !card) return;
+
+        badge.textContent = "Card #" + card.id;
+        artBox.innerHTML = buildCardArtworkSVG(card.id);
+        titleEn.textContent = card.en;
+        titleZh.textContent = card.zh;
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeArtworkModal() {
+        const modal = document.getElementById("artwork-modal");
+        if (!modal) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      function updateSelectionIndicator() {
+        const statusBox = document.getElementById("selection-status");
+        const statusText = document.getElementById("selection-status-text");
+        if (!statusBox || !statusText) return;
+
+        if (state.selectedCardId !== null && !state.submitted) {
+          const card = CARD_MAP[state.selectedCardId];
+          if (card) {
+            statusText.textContent = "Selected #" + card.id + ": " + card.en + " — Tap a category zone 點擊分類區放置";
+            statusBox.classList.remove("hidden");
+            statusBox.classList.add("flex");
+            document.body.classList.add("card-selected-mode");
+            return;
+          }
+        }
+
+        statusBox.classList.add("hidden");
+        statusBox.classList.remove("flex");
+        document.body.classList.remove("card-selected-mode");
+      }
+
+      function moveCard(cardId, targetZone) {
+        if (state.submitted) return;
+        const card = CARD_MAP[cardId];
+        if (!card) return;
+        const allowedZones = ["POOL", "PED", "EMD", "EV", "MUST_NOT"];
+        if (allowedZones.indexOf(targetZone) === -1) return;
+
+        state.placements[cardId] = targetZone;
+        state.selectedCardId = null;
+        updateSelectionIndicator();
+        hidePromptBanner();
+        renderAllZones();
+      }
+
+      function toggleSelectCard(cardId) {
+        if (state.submitted) return;
+        if (state.selectedCardId === cardId) {
+          state.selectedCardId = null;
+        } else {
+          state.selectedCardId = cardId;
+        }
+        updateSelectionIndicator();
+        renderAllZones();
+      }
+
+      function attachTouchDrag(cardEl, card) {
+        const ghost = document.getElementById("touch-ghost");
+        let startX = 0;
+        let startY = 0;
+        let activeDrag = false;
+
+        cardEl.addEventListener("touchstart", function (e) {
+          if (state.submitted || !e.touches || e.touches.length !== 1) return;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          activeDrag = false;
+        }, { passive: true });
+
+        cardEl.addEventListener("touchmove", function (e) {
+          if (state.submitted || !e.touches || e.touches.length !== 1 || !ghost) return;
+          const touch = e.touches[0];
+          const dx = touch.clientX - startX;
+          const dy = touch.clientY - startY;
+
+          if (!activeDrag && Math.hypot(dx, dy) > 12) {
+            activeDrag = true;
+            state.draggedCardId = card.id;
+            cardEl.classList.add("is-dragging");
+            ghost.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-slate-900 truncate">#${card.id} ${card.en}</div>
+                  <div class="text-[11px] font-semibold text-slate-600 truncate">${card.zh}</div>
+                </div>
+                <div class="w-12 h-12 rounded-lg border border-slate-200 bg-slate-50 p-0.5 shrink-0">${buildCardArtworkSVG(card.id)}</div>
+              </div>
+            `;
+            ghost.style.display = "block";
+          }
+
+          if (activeDrag) {
+            e.preventDefault();
+            ghost.style.left = Math.max(8, touch.clientX - 120) + "px";
+            ghost.style.top = Math.max(8, touch.clientY - 36) + "px";
+
+            ghost.style.display = "none";
+            const below = document.elementFromPoint(touch.clientX, touch.clientY);
+            ghost.style.display = "block";
+
+            document.querySelectorAll(".drop-zone").forEach(function (z) {
+              z.classList.remove("drag-over");
+            });
+            const zoneEl = below && below.closest ? below.closest(".drop-zone") : null;
+            if (zoneEl) {
+              zoneEl.classList.add("drag-over");
+            }
+          }
+        }, { passive: false });
+
+        cardEl.addEventListener("touchend", function (e) {
+          if (!activeDrag) return;
+          activeDrag = false;
+          cardEl.classList.remove("is-dragging");
+          if (ghost) ghost.style.display = "none";
+
+          document.querySelectorAll(".drop-zone").forEach(function (z) {
+            z.classList.remove("drag-over");
+          });
+
+          const touch = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : null;
+          if (touch && state.draggedCardId !== null) {
+            const below = document.elementFromPoint(touch.clientX, touch.clientY);
+            const zoneEl = below && below.closest ? below.closest(".drop-zone") : null;
+            if (zoneEl) {
+              const targetZone = zoneEl.getAttribute("data-zone");
+              moveCard(state.draggedCardId, targetZone);
+            }
+          }
+          state.draggedCardId = null;
+        });
+      }
+
+      function createCardNode(card) {
+        const zone = state.placements[card.id] || "POOL";
+        const isSelected = state.selectedCardId === card.id;
+        const isCorrect = state.submitted ? card.valid.indexOf(zone) !== -1 : false;
+
+        const el = document.createElement("div");
+        el.setAttribute("data-card-id", String(card.id));
+        el.setAttribute("draggable", state.submitted ? "false" : "true");
+        el.setAttribute("tabindex", "0");
+
+        let classes = "action-card rounded-xl p-2.5 sm:p-3 border flex items-center justify-between gap-2.5 ";
+        if (!state.submitted) {
+          classes += "bg-white border-slate-200 hover:border-slate-400 hover:shadow-sm cursor-grab active:cursor-grabbing ";
+          if (isSelected) {
+            classes += "is-selected ";
+          }
+        } else if (isCorrect) {
+          classes += "bg-emerald-50 border-2 border-emerald-500 text-emerald-950 ";
+        } else {
+          classes += "bg-red-50 border-2 border-red-500 text-red-950 ";
+        }
+        el.className = classes;
+
+        // Left side: Card # + Bilingual Title + Post-submission feedback
+        const leftBox = document.createElement("div");
+        leftBox.className = "flex-1 min-w-0";
+
+        const topRow = document.createElement("div");
+        topRow.className = "flex items-start gap-2";
+
+        const numTag = document.createElement("span");
+        numTag.className = "inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-md bg-slate-900 text-white font-extrabold text-xs shrink-0 mt-0.5";
+        numTag.textContent = "#" + card.id;
+
+        const textWrap = document.createElement("div");
+        textWrap.className = "min-w-0 flex-1";
+
+        const enLine = document.createElement("div");
+        enLine.className = "font-extrabold text-xs sm:text-sm text-slate-900 leading-snug";
+        enLine.textContent = card.en;
+
+        const zhLine = document.createElement("div");
+        zhLine.className = "text-xs font-semibold text-slate-600 leading-snug mt-0.5";
+        zhLine.textContent = card.zh;
+
+        textWrap.appendChild(enLine);
+        textWrap.appendChild(zhLine);
+        topRow.appendChild(numTag);
+        topRow.appendChild(textWrap);
+        leftBox.appendChild(topRow);
+
+        if (state.submitted) {
+          const validText = card.valid.map(function (v) {
+            return CATEGORY_META[v] ? CATEGORY_META[v].code : v;
+          }).join(" / ");
+
+          const resultRow = document.createElement("div");
+          resultRow.className = "mt-2 pt-1.5 border-t flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold " +
+            (isCorrect ? "border-emerald-200 text-emerald-800" : "border-red-200 text-red-800");
+
+          const statusChip = document.createElement("span");
+          statusChip.className = "px-2 py-0.5 rounded-md text-white " + (isCorrect ? "bg-emerald-600" : "bg-red-600");
+          statusChip.textContent = isCorrect ? "✓ Correct 正確" : (zone === "POOL" ? "✕ Unsorted 未分類" : "✕ Incorrect 錯誤");
+
+          const answerChip = document.createElement("span");
+          answerChip.className = "px-2 py-0.5 rounded-md bg-white border " + (isCorrect ? "border-emerald-300 text-emerald-900" : "border-red-300 text-red-900");
+          answerChip.textContent = "Valid 正確: " + validText;
+
+          resultRow.appendChild(statusChip);
+          resultRow.appendChild(answerChip);
+          leftBox.appendChild(resultRow);
+        }
+
+        el.appendChild(leftBox);
+
+        // Right side: Framed isometric voxel illustration + optional un-sort button
+        const rightBox = document.createElement("div");
+        rightBox.className = "flex items-center gap-1.5 shrink-0";
+
+        const artBtn = document.createElement("button");
+        artBtn.type = "button";
+        artBtn.title = "Tap to enlarge picture 點擊放大圖片";
+        artBtn.className = "w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-xl border border-slate-200 bg-slate-50 p-1 shrink-0 overflow-hidden hover:ring-2 hover:ring-blue-500 transition cursor-zoom-in relative group";
+        artBtn.innerHTML = buildCardArtworkSVG(card.id) +
+          `<span class="pointer-events-none absolute bottom-0.5 right-0.5 bg-slate-900/75 text-white text-[9px] font-bold px-1 rounded opacity-0 group-hover:opacity-100 transition">🔍</span>`;
+        artBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          openArtworkModal(card);
+        });
+        rightBox.appendChild(artBtn);
+
+        if (!state.submitted && zone !== "POOL") {
+          const resetCardBtn = document.createElement("button");
+          resetCardBtn.type = "button";
+          resetCardBtn.title = "Move back to Cards to Sort 放回待分類區";
+          resetCardBtn.className = "p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer";
+          resetCardBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>`;
+          resetCardBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            moveCard(card.id, "POOL");
+          });
+          rightBox.appendChild(resetCardBtn);
+        }
+
+        el.appendChild(rightBox);
+
+        // Selection & keyboard activation
+        el.addEventListener("click", function (e) {
+          e.stopPropagation();
+          toggleSelectCard(card.id);
+        });
+
+        el.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleSelectCard(card.id);
+          }
+        });
+
+        // HTML5 drag events
+        el.addEventListener("dragstart", function (e) {
+          if (state.submitted) {
+            e.preventDefault();
+            return;
+          }
+          state.draggedCardId = card.id;
+          state.selectedCardId = null;
+          updateSelectionIndicator();
+          el.classList.add("is-dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", String(card.id));
+          }
+        });
+
+        el.addEventListener("dragend", function () {
+          state.draggedCardId = null;
+          el.classList.remove("is-dragging");
+          document.querySelectorAll(".drop-zone").forEach(function (z) {
+            z.classList.remove("drag-over");
+          });
+        });
+
+        attachTouchDrag(el, card);
+        return el;
+      }
+
+      function renderAllZones() {
+        const poolContainer = document.getElementById("zone-POOL");
+        const poolBadge = document.getElementById("pool-badge");
+        const handledValue = document.getElementById("handled-value");
+        const progressFill = document.getElementById("progress-bar-fill");
+        const query = state.searchText.trim().toLowerCase();
+
+        if (!poolContainer) return;
+        poolContainer.innerHTML = "";
+
+        let poolCount = 0;
+        let visiblePoolCount = 0;
+
+        state.shuffledIds.forEach(function (id) {
+          if (state.placements[id] === "POOL") {
+            poolCount += 1;
+            const card = CARD_MAP[id];
+            if (!card) return;
+            const matches = !query ||
+              String(card.id).indexOf(query) !== -1 ||
+              card.en.toLowerCase().indexOf(query) !== -1 ||
+              card.zh.toLowerCase().indexOf(query) !== -1;
+
+            if (matches) {
+              visiblePoolCount += 1;
+              poolContainer.appendChild(createCardNode(card));
+            }
+          }
+        });
+
+        if (poolCount === 0) {
+          poolContainer.innerHTML = `
+            <div class="h-full min-h-[190px] border-2 border-dashed border-emerald-300 bg-emerald-50/60 rounded-xl flex flex-col items-center justify-center text-emerald-800 p-4 text-center">
+              <div class="text-xs sm:text-sm font-extrabold">All 30 Cards Sorted! 所有 30 張卡片已分類！</div>
+              <div class="text-xs mt-1 text-emerald-700">Click "Submit Answers" above to score. 點擊上方「提交答案」評分。</div>
+            </div>
+          `;
+        } else if (visiblePoolCount === 0) {
+          poolContainer.innerHTML = `
+            <div class="p-6 text-center text-xs sm:text-sm text-slate-500 font-medium">
+              No matching unsorted cards. 找不到符合條件的待分類卡片。
+            </div>
+          `;
+        }
+
+        const categories = ["PED", "EMD", "EV", "MUST_NOT"];
+        categories.forEach(function (cat) {
+          const listEl = document.getElementById("cards-" + cat);
+          const countEl = document.getElementById("count-" + cat);
+          const meta = CATEGORY_META[cat];
+          if (!listEl || !countEl || !meta) return;
+
+          const placedCards = state.shuffledIds
+            .filter(function (id) { return state.placements[id] === cat; })
+            .map(function (id) { return CARD_MAP[id]; })
+            .filter(Boolean);
+
+          countEl.textContent = String(placedCards.length);
+          listEl.innerHTML = "";
+
+          if (placedCards.length === 0) {
+            listEl.innerHTML = `
+              <div class="h-full min-h-[205px] border-2 border-dashed ${meta.emptyBorder} rounded-xl flex flex-col items-center justify-center p-4 text-center pointer-events-none">
+                <div class="text-xs sm:text-sm font-bold">${meta.emptyEn}</div>
+                <div class="text-xs mt-0.5 opacity-90">${meta.emptyZh}</div>
+              </div>
+            `;
+          } else {
+            placedCards.forEach(function (card) {
+              listEl.appendChild(createCardNode(card));
+            });
+          }
+        });
+
+        const handledCount = CARDS.length - poolCount;
+        const pct = Math.round((handledCount / CARDS.length) * 100);
+        if (poolBadge) poolBadge.textContent = poolCount + " Left";
+        if (handledValue) handledValue.textContent = handledCount + " / " + CARDS.length;
+        if (progressFill) progressFill.style.width = pct + "%";
+      }
+
+      function finalizeGrading() {
+        stopTimer();
+        state.submitted = true;
+        state.selectedCardId = null;
+        updateSelectionIndicator();
+        hidePromptBanner();
+
+        let totalScore = 0;
+        const stats = {
+          PED: { placed: 0, correct: 0 },
+          EMD: { placed: 0, correct: 0 },
+          EV: { placed: 0, correct: 0 },
+          MUST_NOT: { placed: 0, correct: 0 }
+        };
+
+        CARDS.forEach(function (card) {
+          const placedZone = state.placements[card.id] || "POOL";
+          const isCorrect = card.valid.indexOf(placedZone) !== -1;
+          if (isCorrect) {
+            totalScore += 1;
+          }
+          if (stats[placedZone]) {
+            stats[placedZone].placed += 1;
+            if (isCorrect) {
+              stats[placedZone].correct += 1;
+            }
+          }
+        });
+
+        const pct = Math.round((totalScore / CARDS.length) * 100);
+        const formattedTime = formatSeconds(state.secondsElapsed);
+
+        const scoreEl = document.getElementById("score-value");
+        if (scoreEl) {
+          scoreEl.textContent = totalScore + " / " + CARDS.length;
+          scoreEl.className = "text-sm sm:text-base font-extrabold leading-tight mt-0.5 " +
+            (totalScore >= 24 ? "text-emerald-400" : "text-amber-400");
+        }
+
+        const submitBtn = document.getElementById("submit-answers-btn");
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add("opacity-50", "cursor-not-allowed");
+        }
+
+        const summaryBanner = document.getElementById("summary-banner");
+        const summaryBadge = document.getElementById("summary-score-badge");
+        const summaryHeadline = document.getElementById("summary-headline");
+        const summaryTime = document.getElementById("summary-time");
+
+        if (summaryBadge) {
+          summaryBadge.textContent = totalScore + " / " + CARDS.length + " (" + pct + "%)";
+          summaryBadge.className = "px-4 py-2 rounded-xl font-black text-base sm:text-lg text-white shadow " +
+            (totalScore === 30 ? "bg-emerald-600" : (totalScore >= 24 ? "bg-blue-600" : "bg-amber-600"));
+        }
+        if (summaryHeadline) {
+          summaryHeadline.textContent = totalScore === 30
+            ? "Full Score! 全部答對 • 滿分 30/30"
+            : (totalScore >= 24
+              ? "Good Performance! 表現良好 • 請檢視標示卡片"
+              : "Review Required • 請檢視紅色卡片的正確分類");
+        }
+        if (summaryTime) {
+          summaryTime.textContent = formattedTime;
+        }
+
+        ["PED", "EMD", "EV", "MUST_NOT"].forEach(function (cat) {
+          const bEl = document.getElementById("breakdown-" + cat);
+          if (bEl) {
+            bEl.textContent = CATEGORY_META[cat].code + ": " + stats[cat].correct + "/" + stats[cat].placed;
+          }
+        });
+
+        if (summaryBanner) {
+          summaryBanner.classList.remove("hidden");
+        }
+
+        renderAllZones();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function onSubmitClicked() {
+        if (state.submitted) return;
+        const unsortedCount = CARDS.filter(function (c) {
+          return (state.placements[c.id] || "POOL") === "POOL";
+        }).length;
+
+        if (unsortedCount > 0) {
+          showPromptBanner(
+            unsortedCount + " card(s) are still unsorted and will score 0. Submit answers now? （尚有 " + unsortedCount + " 張卡片未分類，計為 0 分，確定提交嗎？）",
+            [
+              {
+                label: "Submit Now 確定提交",
+                className: "px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer",
+                onClick: function () { finalizeGrading(); }
+              },
+              {
+                label: "Keep Sorting 繼續分類",
+                className: "px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-amber-400 text-amber-900 hover:bg-amber-100 cursor-pointer",
+                onClick: function () { hidePromptBanner(); }
+              }
+            ]
+          );
+        } else {
+          finalizeGrading();
+        }
+      }
+
+      function resetAndStartGame() {
+        stopTimer();
+        hidePromptBanner();
+        closeArtworkModal();
+
+        state.placements = {};
+        CARDS.forEach(function (c) {
+          state.placements[c.id] = "POOL";
+        });
+        state.shuffledIds = shuffleList(CARDS.map(function (c) { return c.id; }));
+        state.selectedCardId = null;
+        state.draggedCardId = null;
+        state.submitted = false;
+        state.secondsElapsed = 0;
+
+        const scoreEl = document.getElementById("score-value");
+        if (scoreEl) {
+          scoreEl.textContent = "--/30";
+          scoreEl.className = "text-sm sm:text-base font-extrabold text-emerald-400 leading-tight mt-0.5";
+        }
+
+        const timerEl = document.getElementById("timer-value");
+        if (timerEl) {
+          timerEl.textContent = "00:00";
+        }
+
+        const submitBtn = document.getElementById("submit-answers-btn");
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        }
+
+        const summaryBanner = document.getElementById("summary-banner");
+        if (summaryBanner) {
+          summaryBanner.classList.add("hidden");
+        }
+
+        updateSelectionIndicator();
+        renderAllZones();
+        startTimer();
+      }
+
+      function bindDropZones() {
+        document.querySelectorAll(".drop-zone").forEach(function (zoneEl) {
+          const targetZone = zoneEl.getAttribute("data-zone");
+          if (!targetZone) return;
+
+          zoneEl.addEventListener("dragover", function (e) {
+            if (state.submitted) return;
+            e.preventDefault();
+            if (e.dataTransfer) {
+              e.dataTransfer.dropEffect = "move";
+            }
+            zoneEl.classList.add("drag-over");
+          });
+
+          zoneEl.addEventListener("dragleave", function (e) {
+            if (!zoneEl.contains(e.relatedTarget)) {
+              zoneEl.classList.remove("drag-over");
+            }
+          });
+
+          zoneEl.addEventListener("drop", function (e) {
+            if (state.submitted) return;
+            e.preventDefault();
+            zoneEl.classList.remove("drag-over");
+            const rawId = e.dataTransfer ? e.dataTransfer.getData("text/plain") : "";
+            const parsedId = rawId ? parseInt(rawId, 10) : state.draggedCardId;
+            if (parsedId) {
+              moveCard(parsedId, targetZone);
+            }
+          });
+
+          zoneEl.addEventListener("click", function () {
+            if (state.submitted) return;
+            if (state.selectedCardId !== null) {
+              moveCard(state.selectedCardId, targetZone);
+            }
+          });
+        });
+      }
+
+      function initApp() {
+        try {
+          ["PED", "EMD", "EV", "MUST_NOT"].forEach(function (cat) {
+            const iconHolder = document.getElementById("category-icon-" + cat);
+            if (iconHolder && CATEGORY_ICONS[cat]) {
+              iconHolder.innerHTML = CATEGORY_ICONS[cat];
+            }
+          });
+
+          const submitBtn = document.getElementById("submit-answers-btn");
+          const restartBtn = document.getElementById("restart-game-btn");
+          const summaryRestartBtn = document.getElementById("summary-restart-btn");
+          const cancelSelBtn = document.getElementById("cancel-selection-btn");
+          const searchInput = document.getElementById("search-cards-input");
+          const clearSearchBtn = document.getElementById("clear-search-btn");
+          const modalCloseX = document.getElementById("modal-close-x");
+          const modalCloseBtn = document.getElementById("modal-close-btn");
+          const artworkModal = document.getElementById("artwork-modal");
+
+          if (submitBtn) submitBtn.addEventListener("click", onSubmitClicked);
+          if (restartBtn) restartBtn.addEventListener("click", resetAndStartGame);
+          if (summaryRestartBtn) summaryRestartBtn.addEventListener("click", resetAndStartGame);
+          if (cancelSelBtn) {
+            cancelSelBtn.addEventListener("click", function (e) {
+              e.stopPropagation();
+              state.selectedCardId = null;
+              updateSelectionIndicator();
+              renderAllZones();
+            });
+          }
+
+          if (searchInput) {
+            searchInput.addEventListener("input", function (e) {
+              state.searchText = e.target.value || "";
+              if (clearSearchBtn) {
+                if (state.searchText.length > 0) {
+                  clearSearchBtn.classList.remove("hidden");
+                } else {
+                  clearSearchBtn.classList.add("hidden");
+                }
+              }
+              renderAllZones();
+            });
+          }
+
+          if (clearSearchBtn) {
+            clearSearchBtn.addEventListener("click", function () {
+              state.searchText = "";
+              if (searchInput) searchInput.value = "";
+              clearSearchBtn.classList.add("hidden");
+              renderAllZones();
+            });
+          }
+
+          if (modalCloseX) modalCloseX.addEventListener("click", closeArtworkModal);
+          if (modalCloseBtn) modalCloseBtn.addEventListener("click", closeArtworkModal);
+          if (artworkModal) {
+            artworkModal.addEventListener("click", function (e) {
+              if (e.target === artworkModal) {
+                closeArtworkModal();
+              }
+            });
+          }
+
+          bindDropZones();
+          resetAndStartGame();
+        } catch (err) {
+          showPromptBanner(
+            "An error occurred while initializing the game. Click Reset to reload cleanly. （載入時發生錯誤，請點擊重設。）",
+            [
+              {
+                label: "Reset 重設",
+                className: "px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-red-600 text-white cursor-pointer",
+                onClick: function () {
+                  window.location.reload();
+                }
+              }
+            ]
+          );
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
